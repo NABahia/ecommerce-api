@@ -1,0 +1,240 @@
+{
+  "info": {
+    "name": "E-commerce API (Nivel 3)",
+    "description": "Colección completa de endpoints para el desafío de E-commerce Backend (Auth passwordless, Me, Airtable + Algolia Search, Products, Orders y MercadoPago IPN).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001/api" },
+    { "key": "email", "value": "test@example.com" },
+    { "key": "code", "value": "123456" },
+    { "key": "token", "value": "" },
+    { "key": "productId", "value": "recXXXXXXXXXXXXXX" },
+    { "key": "orderId", "value": "" },
+    { "key": "syncSecret", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "POST /auth (Enviar código por email)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth"
+          }
+        },
+        {
+          "name": "POST /auth/token (Canjear código por JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) {",
+                  "  pm.collectionVariables.set('token', json.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"code\": \"{{code}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Me (Usuario autenticado)",
+      "item": [
+        {
+          "name": "GET /me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/me"
+          }
+        },
+        {
+          "name": "PATCH /me",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Adrian\",\n  \"phone\": \"+54 9 11 5555-1234\"\n}"
+            },
+            "url": "{{baseUrl}}/me"
+          }
+        },
+        {
+          "name": "PATCH /me/address",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"street\": \"Av. Corrientes\",\n  \"number\": \"1234\",\n  \"apartment\": \"4B\",\n  \"city\": \"CABA\",\n  \"state\": \"Buenos Aires\",\n  \"zipCode\": \"C1043\",\n  \"country\": \"Argentina\"\n}"
+            },
+            "url": "{{baseUrl}}/me/address"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Products & Search (Airtable + Algolia)",
+      "item": [
+        {
+          "name": "POST /sync (Airtable -> Algolia)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "x-sync-secret", "value": "{{syncSecret}}" }],
+            "url": "{{baseUrl}}/sync"
+          }
+        },
+        {
+          "name": "GET /search?q=silla&offset=0&limit=10",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/search?q=&offset=0&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["search"],
+              "query": [
+                { "key": "q", "value": "" },
+                { "key": "offset", "value": "0" },
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /products/ids (Todos los IDs para SSG)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (Array.isArray(json.ids) && json.ids.length > 0) {",
+                  "  pm.collectionVariables.set('productId', json.ids[0]);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products/ids"
+          }
+        },
+        {
+          "name": "GET /products/{id}",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products/{{productId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Orders & MercadoPago",
+      "item": [
+        {
+          "name": "POST /order?productId={id}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.orderId) {",
+                  "  pm.collectionVariables.set('orderId', json.orderId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Dejar en portería\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/order?productId={{productId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["order"],
+              "query": [{ "key": "productId", "value": "{{productId}}" }]
+            }
+          }
+        },
+        {
+          "name": "GET /me/orders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/me/orders"
+          }
+        },
+        {
+          "name": "GET /order/{orderId}",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/order/{{orderId}}"
+          }
+        },
+        {
+          "name": "POST /ipn/mercadopago (Webhook simulado)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"payment\",\n  \"data\": {\n    \"id\": \"REEMPLAZAR_CON_PAYMENT_ID_REAL\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/ipn/mercadopago"
+          }
+        }
+      ]
+    }
+  ]
+}
