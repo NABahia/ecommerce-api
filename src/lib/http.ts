@@ -63,8 +63,37 @@ export function handleError(error: unknown): NextResponse {
   }
 
   console.error("[API Error]", error);
-  const message =
-    error instanceof Error ? error.message : "Internal server error";
 
-  return jsonResponse({ error: message }, 500);
+  if (error instanceof Error) {
+    return jsonResponse({ error: error.message }, 500);
+  }
+
+  if (error && typeof error === "object") {
+    const errObj = error as {
+      message?: unknown;
+      error?: unknown;
+      status?: unknown;
+      cause?: unknown;
+    };
+    const message =
+      typeof errObj.message === "string"
+        ? errObj.message
+        : typeof errObj.error === "string"
+          ? errObj.error
+          : "Internal server error";
+    const status =
+      typeof errObj.status === "number" && errObj.status >= 400 && errObj.status < 600
+        ? errObj.status
+        : 500;
+
+    return jsonResponse(
+      {
+        error: message,
+        ...(errObj.cause !== undefined ? { details: errObj.cause } : {}),
+      },
+      status
+    );
+  }
+
+  return jsonResponse({ error: "Internal server error" }, 500);
 }
