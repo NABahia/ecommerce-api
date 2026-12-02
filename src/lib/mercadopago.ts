@@ -48,6 +48,10 @@ export async function createMercadoPagoPreference(
 
   const isPublicHttps = apiBaseUrl.startsWith("https://");
 
+  const isTestToken = (process.env.MP_ACCESS_TOKEN || "").startsWith("TEST-");
+  const shouldAttachPayer =
+    !isTestToken || input.buyerEmail.endsWith("@testuser.com");
+
   const result = await preference.create({
     body: {
       items: [
@@ -61,9 +65,7 @@ export async function createMercadoPagoPreference(
           ...(input.pictureUrl ? { picture_url: input.pictureUrl } : {}),
         },
       ],
-      payer: {
-        email: input.buyerEmail,
-      },
+      ...(shouldAttachPayer ? { payer: { email: input.buyerEmail } } : {}),
       external_reference: input.orderId,
       back_urls: {
         success: `${frontendBaseUrl}/checkout/success?orderId=${input.orderId}`,
