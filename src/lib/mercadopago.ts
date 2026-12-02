@@ -48,9 +48,9 @@ export async function createMercadoPagoPreference(
 
   const isPublicHttps = apiBaseUrl.startsWith("https://");
 
-  const isTestToken = (process.env.MP_ACCESS_TOKEN || "").startsWith("TEST-");
   const shouldAttachPayer =
-    !isTestToken || input.buyerEmail.endsWith("@testuser.com");
+    process.env.MP_SEND_PAYER_EMAIL === "true" ||
+    input.buyerEmail.endsWith("@testuser.com");
 
   const result = await preference.create({
     body: {
